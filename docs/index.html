@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zlqhem — 터미널 이중 언어 입력기</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+       background:#0d1117; color:#c9d1d9; min-height:100vh;
+       display:flex; flex-direction:column; align-items:center; padding:2rem 1rem; }
+h1 { font-size:1.8rem; margin-bottom:0.2rem; color:#58a6ff; }
+h1 span { color:#c9d1d9; font-weight:300; font-size:1rem; }
+.sub { color:#8b949e; margin-bottom:2rem; font-size:0.95rem; text-align:center; line-height:1.5; }
+.container { width:100%; max-width:640px; }
+label { display:block; color:#8b949e; font-size:0.8rem; margin-bottom:0.3rem; text-transform:uppercase; letter-spacing:0.05em; }
+textarea { background:#161b22; border:1px solid #30363d; border-radius:8px;
+           padding:1rem; font-size:1.1rem; color:#c9d1d9; width:100%;
+           font-family:'SF Mono','Fira Code','Consolas',monospace; outline:none;
+           resize:none; }
+textarea:focus { border-color:#58a6ff; }
+.out { background:#0d1117; border:1px solid #30363d; border-radius:8px;
+       padding:1rem; font-size:1.1rem; color:#f0f6fc; width:100%;
+       font-family:'SF Mono','Fira Code','Consolas',monospace;
+       min-height:2.5rem; white-space:pre-wrap; }
+.dbg { background:#161b22; border:1px solid #30363d; border-radius:8px;
+       padding:0.8rem; font-size:0.78rem; font-family:'SF Mono',monospace;
+       color:#8b949e; width:100%; white-space:pre; overflow-x:auto; }
+.section { margin-bottom:1.2rem; }
+.examples { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.5rem; }
+.ex { background:#21262d; border:1px solid #30363d; border-radius:4px;
+      padding:0.3rem 0.6rem; font-size:0.8rem; cursor:pointer;
+      font-family:'SF Mono',monospace; color:#c9d1d9; transition:all 0.15s; }
+.ex:hover { border-color:#58a6ff; color:#58a6ff; }
+.how { margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid #21262d; width:100%; }
+.how h2 { font-size:1rem; color:#58a6ff; margin-bottom:0.8rem; }
+.how p { color:#8b949e; font-size:0.85rem; line-height:1.6; margin-bottom:0.8rem; }
+.how code { background:#161b22; padding:0.15rem 0.4rem; border-radius:3px; font-size:0.8rem; color:#c9d1d9; }
+.pipe { display:flex; align-items:center; gap:0.5rem; justify-content:center;
+        margin:1.5rem 0; color:#8b949e; font-size:0.85rem; }
+.pipe .step { background:#161b22; border:1px solid #30363d; border-radius:6px;
+              padding:0.4rem 0.8rem; font-size:0.8rem; color:#c9d1d9;
+              font-family:'SF Mono',monospace; }
+.pipe .arrow { color:#484f58; }
+.tag-en { color:#79c0ff; }
+.tag-kr { color:#7ee787; }
+.tag-pass { color:#484f58; }
+a { color:#58a6ff; text-decoration:none; }
+a:hover { text-decoration:underline; }
+footer { margin-top:2rem; color:#484f58; font-size:0.75rem; }
+</style>
+</head>
+<body>
+
+<h1>zlqhem <span>(키보드)</span></h1>
+<p class="sub">한/영 전환 키 없이 영어 키보드 하나로<br>한글과 영어를 동시에 입력하는 터미널 입력기</p>
+
+<div class="pipe">
+  <span class="step">gksrmf</span>
+  <span class="arrow">→</span>
+  <span class="step" style="color:#7ee787">한글</span>
+  <span class="arrow">&nbsp;&nbsp;</span>
+  <span class="step">project</span>
+  <span class="arrow">→</span>
+  <span class="step" style="color:#79c0ff">project</span>
+</div>
+
+<div class="container">
+  <div class="section">
+    <label>qwerty 입력</label>
+    <textarea id="input" placeholder="gksrmf project wjawlswjr ghkrwkd" rows="2" autofocus></textarea>
+  </div>
+  <div class="section">
+    <label>변환 결과</label>
+    <div class="out" id="output"></div>
+  </div>
+  <div class="section">
+    <label>단어별 판별</label>
+    <div class="dbg" id="debug"></div>
+  </div>
+  <div class="section">
+    <label>예시</label>
+    <div class="examples" id="examples"></div>
+  </div>
+
+  <div class="how">
+    <h2>작동 원리</h2>
+    <p>모든 입력을 영어 키보드로 받은 뒤, 단어마다 3단계 게이트로 판별합니다.</p>
+    <p><strong>1. 구조 게이트</strong> — 숫자, 특수문자, 경로 → 그대로 통과</p>
+    <p><strong>2. 음절 비율 게이트</strong> — QWERTY→한글 변환 후 완성 음절 비율이 50% 미만이면 영어</p>
+    <p><strong>3. 빈도 사전 비교</strong> — 영어/한글 각 10k 단어 빈도로 확률 판별. 기본 바이어스는 영어 우선.</p>
+
+    <h2 style="margin-top:1.2rem">설치</h2>
+    <p><code>uvx zlqhem convert "gksrmf project"</code></p>
+    <p>소스: <a href="https://github.com/user/zlqhem">GitHub</a> · <a href="https://pypi.org/project/zlqhem/">PyPI</a></p>
+  </div>
+</div>
+
+<footer>zlqhem v0.1.0</footer>
+
+<script>
+// ── QWERTY → Hangul FSM (ported from Python core) ──
+
+const EN='rRseEfaqQtTdwWczxvgASDFGZXCVkoiOjpuPhynbmlYUIHJKLBNM';
+const KR='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅁㄴㅇㄹㅎㅋㅌㅊㅍㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣㅛㅕㅑㅗㅓㅏㅣㅠㅜㅡ';
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG='ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const FV=28;
+const keyIdx=Object.fromEntries([...EN].map((c,i)=>[c,i]));
+const idxJamo=Object.fromEntries([...KR].map((c,i)=>[i,c]));
+const CC={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+const CV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'};
+const TENSE='ㄸㅃㅉ';
+const SL=[0,1,1,2,2,2,3,3,4,4,5];
+const TR=[[1,1,2,2],[3,1,4,4],[1,1,5,2],[3,1,4,-1],[6,1,7,2],[1,1,2,2],[9,1,4,4],[9,1,2,2],[1,1,4,4],[10,1,4,4],[1,1,4,4]];
+
+function isV(idx){return idx>=FV}
+function isVCh(ch){for(const[i,c]of Object.entries(idxJamo))if(c===ch)return isV(+i);return false}
+
+function combine(indices){
+  const groups=[];
+  for(const idx of indices){
+    const ch=idxJamo[idx];
+    if(!groups.length||isVCh(groups[groups.length-1][0])!==isVCh(ch))groups.push([]);
+    groups[groups.length-1].push(ch);
+  }
+  const conn=groups.map(g=>{const p=g.join('');return CC[p]||CV[p]||p});
+  if(conn.length===1)return conn[0];
+  const ci=CHO.indexOf(conn[0]),ji=conn.length>1?JUNG.indexOf(conn[1]):-1,ki=conn.length>2?JONG.indexOf(conn[2]):-1;
+  if(ci>=0&&ji>=0)return String.fromCharCode(0xAC00+ci*588+ji*28+ki+1);
+  return conn.join('');
+}
+
+function q2h(text){
+  const res=[];let buf=[],state=0,last=-1;
+  function flush(){if(buf.length){res.push(combine(buf));buf=[]}}
+  for(const ch of text){
+    if(!(ch in keyIdx)){state=0;last=-1;flush();res.push(ch);continue}
+    const curr=keyIdx[ch],cj=idxJamo[curr],cv=isV(curr);
+    let tr;
+    if(last>=0){
+      const lj=idxJamo[last],lv=isV(last),pair=lj+cj;
+      if(!cv){if(lv)tr=TENSE.includes(cj)?1:0;else if(state===1)tr=1;else tr=(pair in CC)?0:1}
+      else if(lv)tr=(pair in CV)?2:3;else tr=2;
+    }else tr=cv?2:0;
+    const ns=TR[state][tr];buf.push(curr);
+    const diff=buf.length-SL[ns];
+    if(diff>0){res.push(combine(buf.slice(0,diff)));buf=buf.slice(diff)}
+    state=ns;last=curr;
+  }
+  flush();return res.join('');
+}
+
+// ── Scorer ──
+
+let enFreq={},krFreq={};
+const TECH=new Set(['git','npm','ssh','api','sql','css','url','cli','vim','pip','dev','log','bug','fix','run','cmd','env','dir','bin','lib','src','doc','def','nil','hub','pod','map','set','get','put','del','zip','tar','sed','awk','cat','pid','tcp','http','json','yaml','toml','async','await','sudo','chmod','grep','curl','bash','zsh','node','rust','java','ruby','perl','lua','docker','nginx','redis','kafka','flask','django','react','vue','cd','ls','mv','cp','rm','pwd','man','apt','yum','brew']);
+const TECH_SCORE=11.5;
+
+function isSyllable(ch){const c=ch.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3}
+function isJamo(ch){const c=ch.charCodeAt(0);return c>=0x3131&&c<=0x3163}
+function sylRatio(t){let s=0,j=0;for(const c of t){if(isSyllable(c))s++;else if(isJamo(c))j++}return(s+j)?s/(s+j):0}
+
+function scoreWord(word){
+  if(!word||!/[a-zA-Z]/.test(word))return[word,1,'pass'];
+  if(/[/._\-@#$%&*+=~`<>{}\[\]|\\:;!?]/.test(word))return[word,1,'pass'];
+  const kr=q2h(word),ratio=sylRatio(kr);
+  if(ratio<0.5)return[word,1,'en'];
+  const lo=word.toLowerCase();
+  let enS=enFreq[lo]||0;
+  if(TECH.has(lo)&&enS<TECH_SCORE)enS=TECH_SCORE;
+  let krS=krFreq[kr]||0;
+  if(kr.length>0&&word.length>0&&(1-kr.length/word.length)>0.6)krS-=2;
+  if(kr.length>0&&word.length/kr.length>=2)krS+=1;
+  const eF=enS>0,kF=krS>0;
+  if(eF&&!kF)return[word,enS,'en'];
+  if(kF&&!eF)return[kr,krS,'kr'];
+  if(eF&&kF)return krS>enS?[kr,krS-enS,'kr']:[word,enS-krS,'en'];
+  return ratio>=0.8?[kr,0.5,'kr']:[word,0.5,'en'];
+}
+
+function classify(text){return text.split(' ').map(w=>scoreWord(w)[0]).join(' ')}
+
+// ── UI ──
+
+const EXAMPLES=['gksrmf project wjawlswjr ghkrwkd','dkssud gktpdy zlqhem','Rhc dlTSkdy','go run main.go'];
+const input=document.getElementById('input');
+const output=document.getElementById('output');
+const dbg=document.getElementById('debug');
+const exC=document.getElementById('examples');
+let tmr;
+
+EXAMPLES.forEach(ex=>{
+  const el=document.createElement('span');
+  el.className='ex';el.textContent=ex;
+  el.addEventListener('click',()=>{input.value=ex;convert();input.focus()});
+  exC.appendChild(el);
+});
+
+input.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(convert,100)});
+
+function convert(){
+  const t=input.value;
+  if(!t.trim()){output.textContent='';dbg.textContent='';return}
+  output.textContent=classify(t);
+  dbg.textContent=t.split(' ').filter(Boolean).map(w=>{
+    const[out,,lang]=scoreWord(w);
+    return w.padEnd(14)+' \u2192 '+out.padEnd(10)+' ['+lang.toUpperCase()+']';
+  }).join('\n');
+}
+
+// Load frequency data
+Promise.all([
+  fetch('en_freq.json').then(r=>r.json()),
+  fetch('kr_freq.json').then(r=>r.json()),
+]).then(([en,kr])=>{enFreq=en;krFreq=kr;convert()});
+</script>
+</body>
+</html>
